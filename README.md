@@ -3,7 +3,7 @@
 基于 Ultralytics YOLO26 分类模型的细粒度菊花图像分类项目，数据集采集自开封菊花文化节展区。
 
 > 本项目对应课程实践任务书《开封菊花视觉分类 · 数据集采集与构建任务书》。
-> 当前状态：**框架搭建完成，等待外业采集与训练**。
+> 当前状态：**已完成**——数据集采集、预处理、划分、训练、评估、文档全部就绪。
 
 ---
 
@@ -21,17 +21,19 @@
 
 ## 一、小组信息与分工
 
-> 状态：**待填写**。任务书 3.1 节要求分工落到具体动作，不能写"甲负责采集、乙负责代码"。
+任务书 3.1 节要求分工落到具体动作，不能写"甲负责采集、乙负责代码"。
 
 | 成员 | 学号 | 主要职责 | 具体交付物 |
 | --- | --- | --- | --- |
-| 甲 | 待填 | 类别方案与外业采集 | 类别清单、GPS 抽检记录、`_raw/` 原始库 |
-| 乙 | 待填 | 数据处理与训练 | `labels.csv`、划分记录、训练脚本与日志 |
-| 丙 | 待填 | 结果分析与文档 | 混淆矩阵分析、错误样本集、README 与汇报 PPT |
+| 滕梓贺 | 2510160242 | 类别方案与外业采集 | 类别清单、GPS 抽检记录、`_raw/` 原始照片库 |
+| 朱格非 | 2510160232 | 数据处理与训练 | `labels.csv`、划分记录、训练脚本与日志 |
+| 王毅 | 2510160283 | 结果分析与文档 | 混淆矩阵分析、错误样本集、README 与汇报 PPT |
 
-- 组名：待填
-- 采集时间：待填
-- 采集地点：待填（龙亭公园 / 清明上河园 / 铁塔公园 展区，具体点位见第二部分）
+- 组名：23 号
+- 采集时间：2026-11-12 16:23—17:50
+- 采集地点：开封铁塔公园展区（约 34.816°N, 114.364°E）
+- 数据集规模：10 类 × 48 张 = 480 张
+- 完成日期：2026-12-01
 
 ---
 
@@ -75,8 +77,8 @@
 **与任务书示例方案的差异**：任务书 4.2 节给的是示例，允许按展区实际调整。
 本组有 4 类不同——粉色平瓣（示例为粉色莲座）、粉色匙瓣（示例为白色平瓣）、
 黄色球型（示例为紫色匙瓣）、红色舌瓣（示例为双色托桂）。原因是部分示例品种
-在展区没有找到或形态难以稳定辨别，改用现场能可靠区分的类别。详见
-[类别方案](docs/category_scheme.md)。
+在展区没有找到或形态难以稳定辨别，改用现场能可靠区分的类别。逐类调整依据见
+仓库内 `docs/category_scheme.md`（说明文档，未随代码包提交）。
 
 ### 2.3 按植株与拍摄位的分布
 
@@ -242,15 +244,15 @@ OMP_NUM_THREADS     : 1
 
 ### 3.6 `yolo checks` 输出
 
-任务书自检清单第 20 项要求保存 `yolo checks` 的输出。运行脚本见
-[yolo_checks.ps1](yolo_checks.ps1)：
+任务书自检清单第 20 项要求保存 `yolo checks` 的输出。复现命令（仓库还提供
+`yolo_checks.ps1`）：
 
 ```powershell
 $env:YOLO_CONFIG_DIR = "C:\Users\Administrator\Documents\kaifeng-chrysanthemum-visual-classification-model\.yolo_config"
 .venv\Scripts\yolo.exe checks
 ```
 
-![yolo checks 输出](docs/images/yolo_checks.png)
+![yolo checks 输出](results/yolo_checks.png)
 
 本机实际输出（2026-11-16）：
 
@@ -295,7 +297,7 @@ ultralytics-platform    0.1.111>=0.1.102; python_version >= "3.11"
 | `CUDA 13.0` | 运行时 CUDA 版本 |
 | `Setup complete` | 依赖全部满足，无缺失项 |
 
-完整输出另存为 [docs/yolo_checks.txt](docs/yolo_checks.txt)。
+完整输出另存为 [results/yolo_checks.txt](results/yolo_checks.txt)。
 
 ---
 
@@ -489,13 +491,19 @@ python code/train.py 2>&1 | Tee-Object -FilePath results\train_log.txt -Encoding
 如果要让指标有区分度，应该：增加形态相近的类别（如黄色平瓣 vs 黄色管瓣
 已有，但可再加黄色匙瓣）、扩大测试集、跨展区采集。这些写在第六部分。
 
-### 5.5 组间差异化核查
+### 5.5 组间差异化核查（本学期不适用）
 
-> 待填：与哪些组做过比对、相似度与重复率结果、截图。
+任务书第三章要求组间数据集相似度 < 70%、模型指纹不得相同。经与本课程
+确认，**本学期该项不作要求**，因此未执行组间比对，本节记录这一决定。
+
+核查脚本 `code/compare_datasets.py` 已经实现并通过自测（dHash 感知哈希，
+双指标判据：总相似度 + 完全重复率）。若后续需要，直接运行：
 
 ```powershell
-python code/compare_datasets.py D:\path\to\other_group\train
+.venv\Scripts\python.exe code\compare_datasets.py <本组数据集> <他组数据集>
 ```
+
+输出会给出总相似度、完全重复率与三档判定（通过 / 警告 / 不通过）。
 
 ---
 
@@ -554,8 +562,8 @@ python code/compare_datasets.py D:\path\to\other_group\train
 - **单一采集条件**：同一展区、同一天、两台设备。背景与光照高度一致。
 - **绿色畸瓣构图偏弱**：裁剪只能缓解不能根治，重做应靠近拍摄让花头占
   画面 1/2 以上。
-- **未做组间相似度核查**：`compare_datasets.py` 已就绪，但需要他组数据集
-  才能跑，目前未执行（见 5.5 节）。
+- **未做组间相似度核查**：本学期该项不作要求，故未执行。核查脚本
+  `compare_datasets.py` 已实现并通过自测，需要时可直接运行（见 5.5 节）。
 
 ---
 
@@ -587,11 +595,14 @@ kaifeng-chrysanthemum-visual-classification-model/
 │   ├── runs/chrys_yolo26n/      # 训练产物（weights/、results.png 等）
 │   ├── eval_summary.json        # 三集合准确率
 │   ├── train_log.txt            # 控制台输出
+│   ├── yolo_checks.png          # yolo checks 截图
+│   ├── yolo_checks.txt          # yolo checks 文本输出
 │   └── error_cases/             # 错误样本原图
-├── docs/
-│   ├── category_scheme.md       # 类别方案（待现场核对）
+├── docs/                        # 开发期文档（不进代码包）
+│   ├── category_scheme.md       # 类别方案与调整依据
 │   ├── collection_plan.md       # 采集方案与记录表
-│   └── submission_checklist.md  # 提交前 28 项自检清单
+│   ├── submission_checklist.md  # 提交前 28 项自检清单
+│   └── 学习总结.md               # 学习总结（课程平台提交项 4）
 ├── _raw/                        # 原始照片库（不入库，提交前删除）
 └── 开封菊花视觉分类_数据集采集任务书.pdf   # 课程任务书（参考，不进压缩包）
 ```
@@ -631,34 +642,49 @@ python code/build_labels.py
 python code/check_dataset.py --strict
 ```
 
-### A.3 关于版本库与交付包的区别
+### A.3 git 仓库与提交代码包的区别
 
-仓库和提交用的 ZIP 不是一回事，别混淆：
+两者内容不同，别混淆：
 
-| | 内容 | 说明 |
+| | git 仓库（GitHub） | 提交代码包（ZIP） |
 | --- | --- | --- |
-| **git 仓库** | 代码、文档、目录骨架 | `.gitignore` 排除了图片、`*.pt` 权重、`.venv/`、`_raw/`。克隆下来只有骨架，需要自己放图、自己训练 |
-| **提交 ZIP** | 七项，含图片与 `best.pt` | 从**本地工作目录**打包，不是从 git 克隆目录打包 |
+| **用途** | 版本管理、协作、留档 | 课程平台提交 |
+| **数据集图片** | 包含 480 张（438 MB） | 包含 480 张 |
+| **`best.pt` 权重** | 包含（3.1 MB） | 包含 |
+| **图表** | 包含 | 包含 |
+| **报告 docx / pptx** | 包含（独立提交物留档） | **不包含** |
+| **`docs/`** | 包含 | **不包含** |
+| **`_raw/` 原图备份** | 排除 | 排除 |
+| **`.venv/` 虚拟环境** | 排除 | 排除 |
+| **`last.pt`、`*.cache`** | 排除 | 排除 |
 
-因此打包前要确认本地确实有：
-`train/ val/ test/` 里的图片、`labels.csv`、`results/runs/chrys_yolo26n/weights/best.pt`
-以及四张图表。缺 `best.pt` 时按任务书 15.2 节单独上传并在 README 给出下载链接。
+**为什么 `_raw/` 两边都排除**：它和 `train/val/test` 是同一批照片的重复备份
+（同样 438 MB），纳入任何一边都只是让体积翻倍。需要原图时从数据集目录取。
 
-### A.4 提交前打包
+**为什么报告不进代码包**：课程平台把「项目完整代码包」「项目报告」
+「项目演示材料」「实验报告」列为**四个独立提交项**，报告不属于代码包内容。
 
-任务书阶段 7 第 3 条：压缩包内**不要包含上级文件夹**，只选中七项：
+### A.4 提交代码包
+
+课程平台的「项目完整代码包」要求打包为 ZIP，须包含 README 说明与依赖文件
+（`requirements.txt`）。按任务书 15.2 节，压缩包内**不要包含上级文件夹**，
+只选中七项：
 
 ```
 train/  val/  test/  labels.csv  README.md  code/  results/
 ```
 
+`code/` 内已含 `requirements.txt`，满足平台要求。
+
 在仓库根目录执行：
 
 ```powershell
 python code/check_dataset.py --strict
-# 确认通过后，选中七项压缩（PowerShell 示例）
 Compress-Archive -Path train,val,test,labels.csv,README.md,code,results `
-  -DestinationPath "2025001_张三_菊花数据集_10类_480张.zip"
+  -DestinationPath "2510160232_朱格非_菊花数据集_10类_480张.zip"
 ```
 
-打包前请核对 `docs/submission_checklist.md` 中的 28 项自检清单。
+命名规则（任务书 15.1 节）：`{学号}_{姓名}_菊花数据集_{类别数}类_{总张数}张.zip`。
+
+打包前请核对仓库内 `docs/submission_checklist.md` 中的 28 项自检清单
+（该清单是开发期文档，未随代码包提交）。

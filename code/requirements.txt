@@ -1,30 +1,39 @@
-# 开封菊花视觉分类 —— 依赖清单
+# 开封菊花视觉分类 —— 依赖清单（pip freeze 锁定）
 #
 # 安装顺序很重要：先装 PyTorch，再装 Ultralytics。顺序反了会装错 CUDA 版本
 # （任务书 10.3 节）。
 #
-# 有 NVIDIA 显卡（本机 RTX 5060 Laptop，compute capability 12.0 / sm_120）：
-#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+# ============================================================
+# 本机验证环境（RTX 5060 Laptop，compute capability 12.0 / sm_120）
+#   Python 3.14.7 / torch 2.14.1+cu130 / torchvision 0.29.1+cu130 / CUDA 13.0
+#   ultralytics 8.4.210
+#
+# 一键安装（有 NVIDIA 显卡，本文件已含 torch，直接执行即可）：
 #   pip install -r code/requirements.txt
 #
 # 注意：任务书示例写的是 cu121，本机不能用。RTX 5060 是 Blackwell 架构
 # （sm_120），cu121/cu124/cu126 的轮子不含 sm_120 内核，装上后
-# torch.cuda.is_available() 会返回 False。必须用 cu130 及以上。
+# torch.cuda.is_available() 会返回 False（静默退回 CPU）。必须用 cu130。
 #
-# 只有 CPU：
-#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-#   pip install -r code/requirements.txt
+# ------------------------------------------------------------
+# 如果评阅机器没有 NVIDIA 显卡（纯 CPU）：
+#   把下面「深度学习框架」两行 torch/torchvision 删掉，改为先执行：
+#     pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   再执行：
+#     pip install -r code/requirements.txt
+#   训练时把 code/train.py 的 CONFIG["device"] 改成 "cpu"（约 40—60 分钟）。
+# ------------------------------------------------------------
 #
 # 版本号全部固定，否则别人装到新版本可能行为不同（任务书 15.2 节）。
-# 装好环境后建议重新生成一次，锁定本机实际版本：
+# 装好环境后重新生成一次，锁定本机实际版本：
 #   pip freeze > code/requirements.txt
 
 # ---- 深度学习框架 ----
-# torch / torchvision 由上面的 --index-url 命令单独安装，此处不重复声明，
-# 避免 pip 从 PyPI 拉到不带 CUDA 的 CPU 版覆盖掉。
-# 本机验证版本：torch 2.14.1+cu130 / torchvision 0.29.1+cu130
-# 这两个版本号带 +cu130 本地标识，只存在于 PyTorch 官方 cu130 索引里，
-# 写进下面的依赖列表会让 pip 在 PyPI 上找不到而报错，所以只作注释记录。
+# torch / torchvision 带 +cu130 本地标识，只存在于 PyTorch 官方 cu130 索引，
+# 所以需要指向该索引；PyPI 上没有这两个精确版本，不会误装成 CPU 版。
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+torchvision==0.29.1+cu130
 
 # ---- 训练框架 ----
 ultralytics==8.4.210
