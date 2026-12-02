@@ -5,6 +5,20 @@
 > 本项目对应课程实践任务书《开封菊花视觉分类 · 数据集采集与构建任务书》。
 > 当前状态：**已完成**——数据集采集、预处理、划分、训练、评估、文档全部就绪。
 
+> ## ⚠ 关于数据集图片
+>
+> **提交的代码包不含 480 张图片**（438 MB，超出平台 50 MB 限制）。包内
+> `train/ val/ test/` 只有空目录骨架，用于说明结构。
+>
+> 完整图片已纳入 git 仓库，克隆即可获得：
+>
+> ```powershell
+> git clone https://github.com/Remiiil1a/kaifeng-chrysanthemum-visual-classification-model.git
+> ```
+>
+> 训练结果（`best.pt`、四张图表、`eval_summary.json`、`train_log.txt`）
+> 都在代码包内，可直接查看，不必重新训练。详见 [A.3 节](#a3-git-仓库与提交代码包的区别)。
+
 ---
 
 ## 目录
@@ -55,6 +69,7 @@
 | GPS 完整率 | 480/480 = 100% |
 | 划分比例 | 训练 : 验证 : 测试 = 360 : 60 : 60（每类 36 / 6 / 6） |
 | 植株数 | 每类 8 株，每株 6 张（对应 6 个拍摄位） |
+| 图片存放位置 | **git 仓库**（代码包因 50 MB 限制不含图片，见文首说明） |
 
 ### 2.2 类别说明
 
@@ -648,18 +663,29 @@ python code/check_dataset.py --strict
 
 | | git 仓库（GitHub） | 提交代码包（ZIP） |
 | --- | --- | --- |
-| **用途** | 版本管理、协作、留档 | 课程平台提交 |
-| **数据集图片** | 包含 480 张（438 MB） | 包含 480 张 |
+| **体积** | 约 450 MB | **约 9 MB** |
+| **用途** | 版本管理、协作、留档 | 课程平台提交（限 50 MB） |
+| **数据集图片** | 包含 480 张（438 MB） | **不含图片**，只保留目录骨架 |
 | **`best.pt` 权重** | 包含（3.1 MB） | 包含 |
 | **图表** | 包含 | 包含 |
 | **报告 docx / pptx** | 包含（独立提交物留档） | **不包含** |
-| **`docs/`** | 包含 | **不包含** |
 | **`_raw/` 原图备份** | 排除 | 排除 |
 | **`.venv/` 虚拟环境** | 排除 | 排除 |
 | **`last.pt`、`*.cache`** | 排除 | 排除 |
 
+**为什么代码包不含图片**：平台对代码包限制 50 MB，而 480 张图片就有 438 MB，
+占全部体积的 98%。图片属于数据集交付物，不属于代码。完整数据集在 git 仓库里，
+克隆即可获得：
+
+```powershell
+git clone https://github.com/Remiiil1a/kaifeng-chrysanthemum-visual-classification-model.git
+```
+
+代码包内 `train/ val/ test/` 保留空目录骨架（各级 `.gitkeep`），用于说明任务书
+6.1 节要求的三子集结构，以及每个子集下应有的 10 个类别文件夹名。
+
 **为什么 `_raw/` 两边都排除**：它和 `train/val/test` 是同一批照片的重复备份
-（同样 438 MB），纳入任何一边都只是让体积翻倍。需要原图时从数据集目录取。
+（同样 438 MB），纳入任何一边都只是让体积翻倍。
 
 **为什么报告不进代码包**：课程平台把「项目完整代码包」「项目报告」
 「项目演示材料」「实验报告」列为**四个独立提交项**，报告不属于代码包内容。
@@ -667,24 +693,73 @@ python code/check_dataset.py --strict
 ### A.4 提交代码包
 
 课程平台的「项目完整代码包」要求打包为 ZIP，须包含 README 说明与依赖文件
-（`requirements.txt`）。按任务书 15.2 节，压缩包内**不要包含上级文件夹**，
-只选中七项：
+（`requirements.txt`）。`code/` 内已含 `requirements.txt`。
+
+**代码包的内容（约 9 MB）**：
 
 ```
-train/  val/  test/  labels.csv  README.md  code/  results/
+code/        # 全部脚本 + requirements.txt
+results/     # 训练日志、四张图表、eval_summary.json、best.pt、yolo_checks
+docs/        # 类别方案、采集方案、自检清单、学习总结
+labels.csv   # 480 行元数据（含 GPS、类别、植株、划分）
+README.md    # 本文档
+train/  val/  test/   # 仅空目录骨架（10 个类别文件夹 + .gitkeep），无图片
 ```
 
-`code/` 内已含 `requirements.txt`，满足平台要求。
+**不在包内的**：480 张图片（见上，从 git 仓库获取）、`_raw/`、`.venv/`、
+报告 docx/pptx、`last.pt`。
 
-在仓库根目录执行：
+在仓库根目录打包：
 
 ```powershell
-python code/check_dataset.py --strict
-Compress-Archive -Path train,val,test,labels.csv,README.md,code,results `
-  -DestinationPath "2510160232_朱格非_菊花数据集_10类_480张.zip"
+python code/check_dataset.py --strict   # 打包前确认本地数据集完好
 ```
 
-命名规则（任务书 15.1 节）：`{学号}_{姓名}_菊花数据集_{类别数}类_{总张数}张.zip`。
+```powershell
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$root = (Get-Location).Path
+$zipPath = Join-Path $root "2510160232_朱格非_开封菊花视觉分类_代码包.zip"
 
-打包前请核对仓库内 `docs/submission_checklist.md` 中的 28 项自检清单
-（该清单是开发期文档，未随代码包提交）。
+# 图片不入包；last.pt / *.cache / .gitkeep 之外的中间产物也不入包
+$files = @()
+foreach ($item in @('train','val','test','code','results','docs')) {
+    $files += Get-ChildItem $item -Recurse -File | Where-Object {
+        $_.Extension -notin '.jpg','.jpeg','.png' -and
+        $_.Name -ne 'last.pt' -and $_.Extension -ne '.cache'
+    }
+}
+$files += Get-Item 'labels.csv','README.md'
+
+$zip = [System.IO.Compression.ZipFile]::Open($zipPath, 'Create')
+foreach ($f in $files) {
+    $entry = $f.FullName.Substring($root.Length + 1).Replace('\','/')
+    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+        $zip, $f.FullName, $entry,
+        [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+}
+$zip.Dispose()
+"{0:N1} MB" -f ((Get-Item $zipPath).Length/1MB)
+```
+
+**注意**：`results/` 下的 `results.png`、`confusion_matrix*.png` 和
+`val_batch0_pred.jpg` 是图表证据，**要保留**。上面的过滤只排除 `train/val/test`
+三个数据集目录下的图片，写法上按目录区分更稳妥：
+
+```powershell
+# 数据集目录只收 .gitkeep，其余目录不限扩展名
+$files = @()
+foreach ($s in @('train','val','test')) {
+    $files += Get-ChildItem $s -Recurse -File -Filter '.gitkeep'
+}
+foreach ($item in @('code','results','docs')) {
+    $files += Get-ChildItem $item -Recurse -File | Where-Object {
+        $_.Name -ne 'last.pt' -and $_.Extension -ne '.cache'
+    }
+}
+$files += Get-Item 'labels.csv','README.md'
+```
+
+命名规则（任务书 15.1 节要求包含学号姓名）：
+`{学号}_{姓名}_开封菊花视觉分类_代码包.zip`
+
+打包前请核对仓库内 `docs/submission_checklist.md` 中的 28 项自检清单。
