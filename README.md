@@ -5,19 +5,11 @@
 > 本项目对应课程实践任务书《开封菊花视觉分类 · 数据集采集与构建任务书》。
 > 当前状态：**已完成**——数据集采集、预处理、划分、训练、评估、文档全部就绪。
 
-> ## ⚠ 关于数据集图片
+> ## 数据集与运行结果
 >
-> **提交的代码包不含 480 张图片**（438 MB，超出平台 50 MB 限制）。包内
-> `train/ val/ test/` 只有空目录骨架，用于说明结构。
->
-> 完整图片已纳入 git 仓库，克隆即可获得：
->
-> ```powershell
-> git clone https://github.com/Remiiil1a/kaifeng-chrysanthemum-visual-classification-model.git
-> ```
->
-> 训练结果（`best.pt`、四张图表、`eval_summary.json`、`train_log.txt`）
-> 都在代码包内，可直接查看，不必重新训练。详见 [A.3 节](#a3-git-仓库与提交代码包的区别)。
+> 仓库包含完整的 480 张图片（`train/ val/ test/`）、训练权重、图表与评估结果。
+> 仅需运行识别时，可直接使用 `results/runs/chrys_yolo26n/weights/best.pt`，不必重新训练。
+> 图形界面的安装与启动见[第七节](#七图形界面使用说明)。
 
 ---
 
@@ -70,7 +62,7 @@
 | GPS 完整率 | 480/480 = 100% |
 | 划分比例 | 训练 : 验证 : 测试 = 360 : 60 : 60（每类 36 / 6 / 6） |
 | 植株数 | 每类 8 株，每株 6 张（对应 6 个拍摄位） |
-| 图片存放位置 | **git 仓库**（代码包因 50 MB 限制不含图片，见文首说明） |
+| 图片存放位置 | 仓库内 `train/ val/ test/`，共 480 张 |
 
 ### 2.2 类别说明
 
@@ -94,7 +86,7 @@
 本组有 4 类不同——粉色平瓣（示例为粉色莲座）、粉色匙瓣（示例为白色平瓣）、
 黄色球型（示例为紫色匙瓣）、红色舌瓣（示例为双色托桂）。原因是部分示例品种
 在展区没有找到或形态难以稳定辨别，改用现场能可靠区分的类别。逐类调整依据见
-仓库内 `docs/category_scheme.md`（说明文档，未随代码包提交）。
+仓库内 `docs/category_scheme.md`。
 
 ### 2.3 按植株与拍摄位的分布
 
@@ -145,70 +137,62 @@
 
 ## 三、环境配置
 
-> 状态：**已在本机验证通过，GPU 训练管线跑通**。`yolo checks` 输出见 3.6 节。
+> 状态：**已在验证环境通过，GPU 训练管线跑通**。`yolo checks` 输出见 3.6 节。
 
 ### 3.1 版本要求
 
-| 项目 | 要求 / 本机实测 |
+| 项目 | 要求 / 已验证环境 |
 | --- | --- |
 | 操作系统 | Windows 11（10.0.26100） |
-| Python | 3.11 或 3.12 推荐（本机 3.14.7 亦可，ultralytics 8.4.210 声明支持至 3.15） |
+| Python | 3.14.7（已验证；ultralytics 8.4.210 声明支持至 3.15） |
 | PyTorch | **2.14.1+cu130** |
 | torchvision | **0.29.1+cu130** |
 | CUDA | **13.0**（`torch.version.cuda`） |
 | Ultralytics | 8.4.210 |
-| 显卡 | **NVIDIA GeForce RTX 5060 Laptop GPU，7.9 GB 显存**（`torch.cuda.is_available()` = True） |
+| 显卡 | **NVIDIA GeForce RTX 5060 Laptop GPU，7.9 GB 显存**（`torch.cuda.is_available()` = True）；CPU 也可运行识别 |
 
 ### 3.2 创建虚拟环境
 
 ```powershell
-cd C:\Users\Administrator\Documents\kaifeng-chrysanthemum-visual-classification-model
+cd <项目目录>
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\python.exe -m pip install --upgrade pip
 ```
 
-若 PowerShell 提示"无法加载文件 activate.ps1"：
+下面的命令直接调用 `.venv\Scripts\python.exe`，不依赖 PowerShell 激活脚本。若确实要激活并遇到 `activate.ps1` 被禁止，可执行：
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-### 3.3 安装依赖（顺序不可颠倒）
+### 3.3 安装依赖
+
+**有 NVIDIA 显卡，使用锁定的 cu130 环境：**
 
 ```powershell
-# 有 NVIDIA 显卡（本机 RTX 5060 Laptop）
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
-
-# 只有 CPU
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-
-# 再装其余依赖
-pip install -r code/requirements.txt
+.venv\Scripts\python.exe -m pip install -r code\requirements.txt
 ```
 
-#### 为什么用 cu130，而不是任务书里的 cu121
+**只有 CPU：**
 
-任务书 10.3 节给的示例是 `cu121`，**在本机装不上**。原因：
+```powershell
+.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+Get-Content code\requirements.txt | Where-Object { $_ -notmatch '^(torch|torchvision)==|^--extra-index-url .*cu130' } | Set-Content code\requirements-cpu.txt -Encoding utf8
+.venv\Scripts\python.exe -m pip install -r code\requirements-cpu.txt
+```
 
-RTX 5060 Laptop 是 Blackwell 架构，compute capability **12.0**，对应 PTX/SASS 目标
-**sm_120**。cu121 / cu124 / cu126 的 PyTorch 轮子编译时只含到 sm_90 的内核，
-没有 sm_120 的机器码。装上去 `import torch` 不报错，但
-`torch.cuda.is_available()` 返回 **False**，训练会静默退回 CPU——看起来"装好了"，
-实际没用上显卡。必须用 **cu130**（或更高）的轮子，它才带 sm_120 内核。
+`code/requirements.txt` 锁定了 `torch 2.14.1+cu130`、`torchvision 0.29.1+cu130` 和 `ultralytics 8.4.210` 等版本。Python 版本或显卡架构不同时，需要安装与该环境匹配的 PyTorch，再安装其余依赖。
+
+#### 为什么使用 cu130
+
+任务书 10.3 节给的示例是 `cu121`。在 RTX 5060 Laptop 验证环境中，`cu121` 无法启用 GPU：RTX 5060 Laptop 是 Blackwell 架构，compute capability **12.0**，对应 PTX/SASS 目标 **sm_120**；`cu121 / cu124 / cu126` 的 PyTorch 轮子不含 sm_120 内核。装上去 `import torch` 不报错，但 `torch.cuda.is_available()` 返回 **False**，训练会退回 CPU。项目因此锁定 **cu130**。
 
 验证方式：
 
 ```powershell
 .venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-# 期望：2.14.1+cu130 13.0 True NVIDIA GeForce RTX 5060 Laptop GPU
+# 在 RTX 5060 Laptop 验证环境期望：2.14.1+cu130 13.0 True NVIDIA GeForce RTX 5060 Laptop GPU
 ```
-
-#### 关于系统里的 C:\cuDNN
-
-本机 `C:\cuDNN`（9.25）是给别的框架准备的，**对 PyTorch 无效**。PyTorch 的
-Windows 轮子自带 CUDA/cuDNN 运行时（打包在 `torch\lib\` 下），不读系统 PATH 里的
-cuDNN，也不需要单独装 CUDA Toolkit。所以不要为了"让 torch 用上 cuDNN"去改 PATH
-或复制 DLL——那样反而可能因为版本冲突导致加载失败。
 
 ### 3.4 环境变量
 
@@ -218,7 +202,7 @@ cuDNN，也不需要单独装 CUDA Toolkit。所以不要为了"让 torch 用上
 命令行方式（`yolo` 命令）运行训练时需要手工设置：
 
 ```powershell
-$env:YOLO_CONFIG_DIR = "C:\Users\Administrator\Documents\kaifeng-chrysanthemum-visual-classification-model\.yolo_config"
+$env:YOLO_CONFIG_DIR = (Join-Path (Get-Location) ".yolo_config")
 $env:CUDA_VISIBLE_DEVICES = "0"
 $env:OMP_NUM_THREADS = "4"
 yolo checks
@@ -230,12 +214,12 @@ yolo checks
 .venv\Scripts\python.exe code\check_env.py
 ```
 
-本机实际输出（2026-11-16）：
+验证环境输出（2026-11-16）：
 
 ```
 ========================================================
 Python 版本 : 3.14.7
-解释器路径  : C:\Users\Administrator\Documents\kaifeng-chrysanthemum-visual-classification-model\.venv\Scripts\python.exe
+解释器路径  : .venv\Scripts\python.exe
 操作系统    : Windows-11-10.0.26100-SP0
 项目根目录  : .
 ========================================================
@@ -264,13 +248,13 @@ OMP_NUM_THREADS     : 1
 `yolo_checks.ps1`）：
 
 ```powershell
-$env:YOLO_CONFIG_DIR = "C:\Users\Administrator\Documents\kaifeng-chrysanthemum-visual-classification-model\.yolo_config"
+$env:YOLO_CONFIG_DIR = (Join-Path (Get-Location) ".yolo_config")
 .venv\Scripts\yolo.exe checks
 ```
 
 ![yolo checks 输出](results/yolo_checks.png)
 
-本机实际输出（2026-11-16）：
+验证环境输出（2026-11-16）：
 
 ```
 Ultralytics 8.4.210  Python-3.14.7 torch-2.14.1+cu130 CUDA:0 (NVIDIA GeForce RTX 5060 Laptop GPU, 8124MiB)
@@ -319,13 +303,13 @@ ultralytics-platform    0.1.111>=0.1.102; python_version >= "3.11"
 
 ## 四、训练过程
 
-> 状态：**待训练**。
+> 状态：**训练完成**：计划 50 轮，实际早停于第 21 轮。
 
 ### 4.1 模型型号与选择理由
 
 | 项目 | 本组取值 |
 | --- | --- |
-| 模型型号 | `yolo26n-cls.pt`（2.8M 参数） |
+| 模型型号 | `yolo26n-cls.pt`（1.54M 参数） |
 | 输入尺寸 | 224 |
 | 微调策略 | 全量微调（`freeze=None`） |
 | 增强策略 | 默认 randaugment |
@@ -641,16 +625,24 @@ python code/train.py 2>&1 | Tee-Object -FilePath results\train_log.txt -Encoding
 
 ```
 kaifeng-chrysanthemum-visual-classification-model/
-├── train/                       # 训练集（10 个类别文件夹）
-├── val/                         # 验证集（结构同 train）
-├── test/                        # 测试集（结构同 train）
+├── train/                       # 训练集，360 张，10 个类别文件夹
+├── val/                         # 验证集，60 张
+├── test/                        # 测试集，60 张
 ├── labels.csv                   # 元数据表（由 build_labels.py 生成）
 ├── README.md                    # 本文档
+├── 启动识别.cmd                 # Windows GUI 启动入口
 ├── code/                        # 全部脚本
 │   ├── common.py                # 公共路径、类别枚举、模型指纹
 │   ├── train.py                 # 训练（顶部 CONFIG 字典）
 │   ├── evaluate.py              # 三集合评估 + eval_summary.json
 │   ├── predict.py               # 单张/批量预测
+│   ├── gui.py                   # Tkinter 识别界面
+│   ├── gui_engine.py            # GUI 只读推理与离线开关
+│   ├── gui_labels.py            # 中文类别名映射
+│   ├── gui_candidates.py        # Top1–Top5 结果表
+│   ├── gui_status.py            # 加载、空状态与错误页
+│   ├── gui_texts.py             # 界面文案
+│   ├── gui_widgets.py           # 控件与样式
 │   ├── build_labels.py          # 从 EXIF 生成 labels.csv
 │   ├── check_dataset.py         # 数据集结构自查
 │   ├── check_env.py             # 环境自检
@@ -658,7 +650,11 @@ kaifeng-chrysanthemum-visual-classification-model/
 │   ├── prepare_dataset.py       # 重命名 / 去重 / 按植株划分
 │   ├── convert_photos.py        # P3→sRGB、横屏转竖屏、缩放重编码
 │   ├── selftest.py              # 用合成图片跑通全流程的开发自测
+│   ├── package_release.py       # 生成代码与数据集提交包
 │   └── requirements.txt         # 固定版本依赖
+├── tests/                       # GUI 回归测试
+│   ├── test_gui_engine.py
+│   └── test_gui_window.py
 ├── results/                     # 训练日志、图表、评估结果
 │   ├── runs/chrys_yolo26n/      # 训练产物（weights/、results.png 等）
 │   ├── eval_summary.json        # 三集合准确率
@@ -666,13 +662,17 @@ kaifeng-chrysanthemum-visual-classification-model/
 │   ├── yolo_checks.png          # yolo checks 截图
 │   ├── yolo_checks.txt          # yolo checks 文本输出
 │   └── error_cases/             # 错误样本原图
-├── docs/                        # 开发期文档（不进代码包）
+├── docs/                        # 项目文档与说明
 │   ├── category_scheme.md       # 类别方案与调整依据
 │   ├── collection_plan.md       # 采集方案与记录表
+│   ├── gui_plan.md              # GUI 执行计划与验收记录
+│   ├── gui_desktop_probe.png    # GUI 实测截图
 │   ├── submission_checklist.md  # 提交前 28 项自检清单
-│   └── 学习总结.md               # 学习总结（课程平台提交项 4）
-├── _raw/                        # 原始照片库（不入库，提交前删除）
-└── 开封菊花视觉分类_数据集采集任务书.pdf   # 课程任务书（参考，不进压缩包）
+│   ├── 学习总结.md               # 学习总结
+│   ├── 模型问题记录.md           # 外部网图测试与局限记录
+│   └── 演讲稿.md                 # 演示文稿逐页演讲稿
+├── _raw/                        # 原始照片备份（本地，不纳入版本库与提交包）
+└── 开封菊花视觉分类_数据集采集任务书.pdf   # 课程任务书（参考）
 ```
 
 ### A.2 常用命令
@@ -688,6 +688,9 @@ kaifeng-chrysanthemum-visual-classification-model/
 | 训练 | `python code/train.py` |
 | 评估 | `python code/evaluate.py` |
 | 预测 | `python code/predict.py test/01_huangse_pingban` |
+| 启动识别界面 | `.venv\Scripts\pythonw.exe code\gui.py` |
+| GUI 回归测试 | `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v` |
+| 生成提交包 | `.venv\Scripts\python.exe code\package_release.py` |
 | 组间相似度 | `python code/compare_datasets.py <本组> <他组>` |
 | 开发自测 | `python code/selftest.py` |
 
@@ -695,7 +698,7 @@ kaifeng-chrysanthemum-visual-classification-model/
 
 ```powershell
 # 1. 转换：P3→sRGB、横屏转竖屏、长边 2048、质量 94
-python code/convert_photos.py --src "C:\Users\Administrator\Downloads\菊花"
+python code/convert_photos.py --src "<原图目录>"
 
 # 2. 重命名：{类别}_{三位序号}.jpg，解决跨植株重名
 python code/prepare_dataset.py rename-plants --src _raw
@@ -710,109 +713,51 @@ python code/build_labels.py
 python code/check_dataset.py --strict
 ```
 
-### A.3 git 仓库与提交代码包的区别
+### A.3 仓库与提交包
 
-两者内容不同，别混淆：
-
-| | git 仓库（GitHub） | 提交代码包（ZIP） |
+| 项目 | git 仓库 | ZIP 提交包 |
 | --- | --- | --- |
-| **体积** | 约 450 MB | **约 9 MB** |
-| **用途** | 版本管理、协作、留档 | 课程平台提交（限 50 MB） |
-| **数据集图片** | 包含 480 张（438 MB） | **不含图片**，只保留目录骨架 |
-| **`best.pt` 权重** | 包含（3.1 MB） | 包含 |
-| **图表** | 包含 | 包含 |
-| **报告 docx / pptx** | 包含（独立提交物留档） | **不包含** |
-| **`_raw/` 原图备份** | 排除 | 排除 |
-| **`.venv/` 虚拟环境** | 排除 | 排除 |
-| **`last.pt`、`*.cache`** | 排除 | 排除 |
+| 用途 | 版本管理、协作、留档 | 交付完整代码与数据集 |
+| 数据集图片（`train/ val/ test/`） | 包含 480 张 | 包含 480 张 |
+| GUI 代码与测试 | 包含 | 包含 |
+| `best.pt`、图表与评估结果 | 包含 | 包含 |
+| 文档与元数据 | 包含 | 包含 |
+| 报告 docx / pptx | 本地留档，不入库 | 不包含 |
+| `_raw/` 原始照片备份 | 排除 | 排除 |
+| `.venv/` 虚拟环境 | 排除 | 排除 |
+| `last.pt`、`*.cache`、`__pycache__` | 排除 | 排除 |
 
-**为什么代码包不含图片**：平台对代码包限制 50 MB，而 480 张图片就有 438 MB，
-占全部体积的 98%。图片属于数据集交付物，不属于代码。完整数据集在 git 仓库里，
-克隆即可获得：
+`train/ val/ test/` 分别有 360、60、60 张图片，共 480 张。`_raw/` 是同一批照片的
+原始备份，体积较大，不属于训练和评估输入，因此不进入版本库和提交包。报告文件
+单独保存在本地，不放入代码与数据集提交包。
+
+### A.4 生成提交包
+
+先确认数据集完整，再运行打包脚本：
 
 ```powershell
-git clone https://github.com/Remiiil1a/kaifeng-chrysanthemum-visual-classification-model.git
+.venv\Scripts\python.exe code\check_dataset.py --strict
+.venv\Scripts\python.exe code\package_release.py
 ```
 
-代码包内 `train/ val/ test/` 保留空目录骨架（各级 `.gitkeep`），用于说明任务书
-6.1 节要求的三子集结构，以及每个子集下应有的 10 个类别文件夹名。
-
-**为什么 `_raw/` 两边都排除**：它和 `train/val/test` 是同一批照片的重复备份
-（同样 438 MB），纳入任何一边都只是让体积翻倍。
-
-**为什么报告不进代码包**：课程平台把「项目完整代码包」「项目报告」
-「项目演示材料」「实验报告」列为**四个独立提交项**，报告不属于代码包内容。
-
-### A.4 提交代码包
-
-课程平台的「项目完整代码包」要求打包为 ZIP，须包含 README 说明与依赖文件
-（`requirements.txt`）。`code/` 内已含 `requirements.txt`。
-
-**代码包的内容（约 9 MB）**：
+脚本生成 `dist/2510160232_朱格非_开封菊花视觉分类_代码包.zip`，包含：
 
 ```
-code/        # 全部脚本 + requirements.txt
-results/     # 训练日志、四张图表、eval_summary.json、best.pt、yolo_checks
-docs/        # 类别方案、采集方案、自检清单、学习总结
-labels.csv   # 480 行元数据（含 GPS、类别、植株、划分）
+code/        # 全部脚本、GUI 模块、打包脚本与 requirements.txt
+tests/       # GUI 回归测试
+results/     # 训练日志、图表、eval_summary.json、best.pt、yolo_checks
+docs/        # 类别方案、采集方案、GUI 说明、问题记录、演讲稿等
+train/       # 360 张训练图片
+val/         # 60 张验证图片
+test/        # 60 张测试图片
+labels.csv   # 480 行元数据
 README.md    # 本文档
-train/  val/  test/   # 仅空目录骨架（10 个类别文件夹 + .gitkeep），无图片
+启动识别.cmd # GUI 启动入口
 ```
 
-**不在包内的**：480 张图片（见上，从 git 仓库获取）、`_raw/`、`.venv/`、
-报告 docx/pptx、`last.pt`。
+**不在包内的**：`.venv/`、`.git/`、`.yolo_config/`、`_raw/`、报告 docx/pptx、
+`last.pt`、`*.cache`、`__pycache__`。
 
-在仓库根目录打包：
-
-```powershell
-python code/check_dataset.py --strict   # 打包前确认本地数据集完好
-```
-
-```powershell
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$root = (Get-Location).Path
-$zipPath = Join-Path $root "2510160232_朱格非_开封菊花视觉分类_代码包.zip"
-
-# 图片不入包；last.pt / *.cache / .gitkeep 之外的中间产物也不入包
-$files = @()
-foreach ($item in @('train','val','test','code','results','docs')) {
-    $files += Get-ChildItem $item -Recurse -File | Where-Object {
-        $_.Extension -notin '.jpg','.jpeg','.png' -and
-        $_.Name -ne 'last.pt' -and $_.Extension -ne '.cache'
-    }
-}
-$files += Get-Item 'labels.csv','README.md'
-
-$zip = [System.IO.Compression.ZipFile]::Open($zipPath, 'Create')
-foreach ($f in $files) {
-    $entry = $f.FullName.Substring($root.Length + 1).Replace('\','/')
-    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-        $zip, $f.FullName, $entry,
-        [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
-}
-$zip.Dispose()
-"{0:N1} MB" -f ((Get-Item $zipPath).Length/1MB)
-```
-
-**注意**：`results/` 下的 `results.png`、`confusion_matrix*.png` 和
-`val_batch0_pred.jpg` 是图表证据，**要保留**。上面的过滤只排除 `train/val/test`
-三个数据集目录下的图片，写法上按目录区分更稳妥：
-
-```powershell
-# 数据集目录只收 .gitkeep，其余目录不限扩展名
-$files = @()
-foreach ($s in @('train','val','test')) {
-    $files += Get-ChildItem $s -Recurse -File -Filter '.gitkeep'
-}
-foreach ($item in @('code','results','docs')) {
-    $files += Get-ChildItem $item -Recurse -File | Where-Object {
-        $_.Name -ne 'last.pt' -and $_.Extension -ne '.cache'
-    }
-}
-$files += Get-Item 'labels.csv','README.md'
-```
-
-命名规则（任务书 15.1 节要求包含学号姓名）：
-`{学号}_{姓名}_开封菊花视觉分类_代码包.zip`
-
-打包前请核对仓库内 `docs/submission_checklist.md` 中的 28 项自检清单。
+如果新增了需要随包交付的目录，需要同步更新 `code/package_release.py` 中的
+`INCLUDE_DIRS` 或 `INCLUDE_FILES`。命名规则（任务书 15.1 节）为
+`{学号}_{姓名}_开封菊花视觉分类_代码包.zip`。
